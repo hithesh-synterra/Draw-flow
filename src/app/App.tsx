@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
-import { EditorPlaceholder } from '@/features/editor/EditorPlaceholder';
 import { useAppStore } from '@/stores/useAppStore';
+import { EditorPage } from '@/features/editor/components/EditorPage';
 
 export function App() {
   const activeView = useAppStore((state) => state.activeView);
@@ -25,7 +25,7 @@ export function App() {
   }, [theme]);
 
   if (activeView === 'editor') {
-    return <EditorPlaceholder />;
+    return <EditorPage />;
   }
 
   return <DashboardPage />;
