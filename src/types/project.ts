@@ -1,24 +1,24 @@
-export type AppView = 'dashboard' | 'editor';
+export type AppView = "dashboard" | "editor";
 
 export type DashboardNavItem =
-  | 'home'
-  | 'my-diagrams'
-  | 'recent'
-  | 'templates'
-  | 'shared'
-  | 'settings';
+  | "home"
+  | "my-diagrams"
+  | "recent"
+  | "templates"
+  | "shared"
+  | "settings";
 
-export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemeMode = "light" | "dark" | "system";
 
 export type DiagramCategory =
-  | 'flowchart'
-  | 'uml'
-  | 'erd'
-  | 'architecture'
-  | 'network'
-  | 'mindmap'
-  | 'wireframe'
-  | 'freeform';
+  | "flowchart"
+  | "uml"
+  | "erd"
+  | "architecture"
+  | "network"
+  | "mindmap"
+  | "wireframe"
+  | "freeform";
 
 export interface DiagramProject {
   id: string;
