@@ -1,6 +1,8 @@
 import {
   addEdge,
+  MarkerType,
   type Connection,
+  EdgeMarkerType,
   type OnConnect,
   type OnEdgesChange,
   type OnNodesChange,
@@ -11,7 +13,9 @@ import { createDiagramNode } from "@/features/shapes/shapeCatalog";
 import type {
   ConnectorType,
   DiagramEdge,
+  DiagramEdgeData,
   DiagramNode,
+  DiagramNodeData,
   SaveStatus,
   ShapeKind,
 } from "@/types/diagram";
@@ -39,6 +43,16 @@ interface EditorState {
   leftSidebarOpen: boolean;
   rightPanelOpen: boolean;
 
+  updateNodeData: (nodeId: string, patch: Partial<DiagramNodeData>) => void;
+  updateNodeGeometry: (
+    nodeId: string,
+    patch: { x?: number; y?: number; width?: number; height?: number },
+  ) => void;
+  updateEdgeProperties: (
+    edgeId: string,
+    patch: Partial<DiagramEdgeData> & { label?: string },
+  ) => void;
+  setGridSize: (size: number) => void;
   loadProject: (project: DiagramProject) => void;
   setDocumentName: (name: string) => void;
   onNodesChange: OnNodesChange<DiagramNode>;
@@ -125,6 +139,59 @@ function createInitialGraph(project: DiagramProject): {
   };
 }
 
+const DEFAULT_EDGE_DATA: DiagramEdgeData = {
+  strokeColor: "#52525b",
+  strokeWidth: 1.5,
+  lineStyle: "solid",
+  arrowType: "end",
+  connectorType: "smoothstep",
+};
+
+function buildEdgePresentation(
+  data: DiagramEdgeData,
+): Pick<DiagramEdge, "type" | "style" | "markerStart" | "markerEnd" | "labelStyle" | "labelBgStyle" | "labelBgPadding" | "labelBgBorderRadius"> {
+  const strokeDasharray =
+    data.lineStyle === "dashed"
+      ? "6 4"
+      : data.lineStyle === "dotted"
+        ? "2 4"
+        : undefined;
+
+  const marker: EdgeMarkerType = {
+    type: MarkerType.ArrowClosed,
+    color: data.strokeColor,
+    width: 18,
+    height: 18,
+  };
+
+  return {
+    type: data.connectorType,
+    style: {
+      stroke: data.strokeColor,
+      strokeWidth: data.strokeWidth,
+      strokeDasharray,
+    },
+    markerStart: data.arrowType === "both" ? marker : undefined,
+    markerEnd:
+      data.arrowType === "end" || data.arrowType === "both"
+        ? marker
+        : undefined,
+    labelStyle: {
+      fill: "#18181b",
+      fontSize: 11,
+      fontWeight: 500,
+    },
+    labelBgStyle: {
+      fill: "#ffffff",
+      fillOpacity: 0.92,
+      stroke: "#e4e4e7",
+      strokeWidth: 1,
+    },
+    labelBgPadding: [6, 3],
+    labelBgBorderRadius: 4,
+  };
+}
+
 function createStyledEdge(
   source: string,
   target: string,
@@ -133,25 +200,102 @@ function createStyledEdge(
   sourceHandle?: string | null,
   targetHandle?: string | null,
 ): DiagramEdge {
+  const data: DiagramEdgeData = {
+    ...DEFAULT_EDGE_DATA,
+    connectorType,
+  };
+
   return {
     id: `edge_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
     source,
     target,
     sourceHandle: sourceHandle ?? undefined,
     targetHandle: targetHandle ?? undefined,
-    type: connectorType,
     label,
-    data: {
-      strokeColor: "#52525b",
-      strokeWidth: 1.5,
-      lineStyle: "solid",
-      arrowType: "end",
-      connectorType,
-    },
+    data,
+    ...buildEdgePresentation(data),
   };
 }
 
 export const useEditorStore = create<EditorState>((set) => ({
+      updateNodeData: (nodeId, patch) =>
+    set((state) => ({
+      nodes: state.nodes.map((node) =>
+        node.id === nodeId
+          ? {
+              ...node,
+              data: {
+                ...node.data,
+                ...patch,
+              },
+            }
+          : node,
+      ),
+      updatedAt: new Date().toISOString(),
+      saveStatus: "unsaved",
+    })),
+
+  updateNodeGeometry: (nodeId, patch) =>
+    set((state) => ({
+      nodes: state.nodes.map((node) => {
+        if (node.id !== nodeId) {
+          return node;
+        }
+
+        const nextWidth =
+          patch.width !== undefined ? Math.max(40, patch.width) : node.width;
+        const nextHeight =
+          patch.height !== undefined ? Math.max(28, patch.height) : node.height;
+
+        return {
+          ...node,
+          position: {
+            x: patch.x !== undefined ? patch.x : node.position.x,
+            y: patch.y !== undefined ? patch.y : node.position.y,
+          },
+          width: nextWidth,
+          height: nextHeight,
+        };
+      }),
+      updatedAt: new Date().toISOString(),
+      saveStatus: "unsaved",
+    })),
+
+  updateEdgeProperties: (edgeId, patch) =>
+    set((state) => ({
+      edges: state.edges.map((edge) => {
+        if (edge.id !== edgeId) {
+          return edge;
+        }
+
+        const { label, ...dataPatch } = patch;
+        const nextData: DiagramEdgeData = {
+          ...(edge.data ?? DEFAULT_EDGE_DATA),
+          ...dataPatch,
+        };
+
+        const nextLabel =
+          label !== undefined
+            ? label.trim().length > 0
+              ? label
+              : undefined
+            : edge.label;
+
+        return {
+          ...edge,
+          label: nextLabel,
+          data: nextData,
+          ...buildEdgePresentation(nextData),
+        };
+      }),
+      updatedAt: new Date().toISOString(),
+      saveStatus: "unsaved",
+    })),
+
+  setGridSize: (gridSize) =>
+    set({
+      gridSize: Math.min(64, Math.max(4, gridSize)),
+    }),
   documentId: "untitled",
   documentName: "Untitled Diagram",
   documentCategory: "freeform",
