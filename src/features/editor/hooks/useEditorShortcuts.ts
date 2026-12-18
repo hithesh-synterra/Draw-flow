@@ -28,21 +28,21 @@ export function useEditorShortcuts(): void {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (isEditableElement(event.target)) {
-        return;
-      }
-
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
       const store = useEditorStore.getState();
 
-      if (mod && key === "z") {
+      if (mod && key === "s") {
         event.preventDefault();
         if (event.shiftKey) {
-          store.redo();
+          void store.saveDocumentAs();
         } else {
-          store.undo();
+          void store.saveDocument();
         }
+        return;
+      }
+
+      if (isEditableElement(event.target)) {
         return;
       }
 
@@ -112,12 +112,19 @@ export function useEditorShortcuts(): void {
           event.key === "ArrowRight")
       ) {
         event.preventDefault();
-        const step =
-          event.shiftKey || store.snapToGrid ? store.gridSize : 2;
+        const step = event.shiftKey || store.snapToGrid ? store.gridSize : 2;
         const dx =
-          event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+          event.key === "ArrowLeft"
+            ? -step
+            : event.key === "ArrowRight"
+              ? step
+              : 0;
         const dy =
-          event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+          event.key === "ArrowUp"
+            ? -step
+            : event.key === "ArrowDown"
+              ? step
+              : 0;
         store.nudgeSelected(dx, dy);
       }
     };

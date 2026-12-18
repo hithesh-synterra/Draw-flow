@@ -8,6 +8,14 @@ import {
   type OnNodesChange,
   type Viewport,
 } from "@xyflow/react";
+import { CURRENT_DIAGRAM_VERSION } from "@/features/projects/diagramSchema";
+import {
+  saveCrashRecovery,
+  savePersistedDiagram,
+  savePersistedDiagramAs,
+} from "@/features/projects/projectService";
+import { useAppStore } from "@/stores/useAppStore";
+import type { DiagramDocument } from "@/types/diagram";
 import { create } from "zustand";
 import {
   alignNodes,
@@ -38,6 +46,7 @@ interface EditorState {
   createdAt: string;
   updatedAt: string;
   saveStatus: SaveStatus;
+  saveError: string | null;
 
   nodes: DiagramNode[];
   edges: DiagramEdge[];
@@ -96,6 +105,12 @@ interface EditorState {
   alignSelected: (alignment: NodeAlignment) => void;
   distributeSelected: (axis: DistributionAxis) => void;
   nudgeSelected: (dx: number, dy: number) => void;
+  loadDocument: (document: DiagramDocument, initialStatus?: SaveStatus) => void;
+  toDiagramDocument: () => DiagramDocument;
+  saveDocument: () => Promise<void>;
+  saveDocumentAs: () => Promise<void>;
+  writeRecoverySnapshot: () => Promise<void>;
+  clearSaveError: () => void;
 }
 
 const DEFAULT_EDGE_DATA: DiagramEdgeData = {
@@ -258,6 +273,26 @@ function pushCurrentHistory(nodes: DiagramNode[], edges: DiagramEdge[]): void {
   useHistoryStore.getState().pushSnapshot({ nodes, edges });
 }
 
+function hydrateLoadedEdges(edges: DiagramEdge[]): DiagramEdge[] {
+  return edges.map((edge) => {
+    const connectorType: ConnectorType =
+      edge.data?.connectorType ??
+      (edge.type as ConnectorType | undefined) ??
+      "smoothstep";
+    const data: DiagramEdgeData = {
+      ...DEFAULT_EDGE_DATA,
+      ...edge.data,
+      connectorType,
+    };
+
+    return {
+      ...edge,
+      data,
+      ...buildEdgePresentation(data),
+    };
+  });
+}
+
 export const useEditorStore = create<EditorState>((set, get) => ({
   documentId: "untitled",
   documentName: "Untitled Diagram",
@@ -265,6 +300,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
   saveStatus: "saved",
+  saveError: null,
 
   nodes: [],
   edges: [],
@@ -714,7 +750,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const groupY = Math.round(minY - topPad);
 
       const groupNode: DiagramNode = {
-        ...createDiagramNode("gen-container", { x: groupX, y: groupY }, "Group"),
+        ...createDiagramNode(
+          "gen-container",
+          { x: groupX, y: groupY },
+          "Group",
+        ),
         width: Math.round(maxX - minX + pad * 2),
         height: Math.round(maxY - minY + topPad + pad),
         selected: true,
@@ -863,4 +903,99 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         saveStatus: "unsaved",
       };
     }),
+  loadDocument: (document, initialStatus = "saved") => {
+    useHistoryStore.getState().clearHistory();
+    set({
+      documentId: document.id,
+      documentName: document.name,
+      documentCategory: document.metadata.category,
+      createdAt: document.metadata.createdAt,
+      updatedAt: document.metadata.updatedAt,
+      saveStatus: initialStatus,
+      saveError: null,
+      nodes: document.nodes,
+      edges: hydrateLoadedEdges(document.edges),
+      viewport: document.viewport,
+      selectedNodeIds: [],
+      selectedEdgeIds: [],
+    });
+  },
+
+  toDiagramDocument: () => {
+    const state = get();
+    return {
+      id: state.documentId,
+      name: state.documentName.trim() || "Untitled Diagram",
+      version: CURRENT_DIAGRAM_VERSION,
+      nodes: state.nodes,
+      edges: state.edges,
+      viewport: state.viewport,
+      metadata: {
+        category: state.documentCategory,
+        createdAt: state.createdAt,
+        updatedAt: state.updatedAt,
+      },
+    };
+  },
+
+  saveDocument: async () => {
+    set({ saveStatus: "saving", saveError: null });
+    try {
+      const doc = get().toDiagramDocument();
+      const saved = await savePersistedDiagram(doc);
+      useAppStore.getState().syncProjectMetadata(saved);
+
+      set({
+        documentName: saved.name,
+        updatedAt: saved.updatedAt,
+        saveStatus: "saved",
+      });
+    } catch (err) {
+      set({
+        saveStatus: "unsaved",
+        saveError:
+          err instanceof Error ? err.message : "Failed to save diagram.",
+      });
+    }
+  },
+
+  saveDocumentAs: async () => {
+    const previousStatus = get().saveStatus;
+    set({ saveStatus: "saving", saveError: null });
+    try {
+      const doc = get().toDiagramDocument();
+      const saved = await savePersistedDiagramAs(doc);
+      if (!saved) {
+        set({ saveStatus: previousStatus });
+        return;
+      }
+
+      useAppStore.getState().syncProjectMetadata(saved);
+      set({
+        documentName: saved.name,
+        updatedAt: saved.updatedAt,
+        saveStatus: "saved",
+      });
+    } catch (err) {
+      set({
+        saveStatus: "unsaved",
+        saveError:
+          err instanceof Error ? err.message : "Failed to save diagram as.",
+      });
+    }
+  },
+
+  writeRecoverySnapshot: async () => {
+    const state = get();
+    if (state.saveStatus !== "unsaved") {
+      return;
+    }
+    try {
+      await saveCrashRecovery(state.toDiagramDocument());
+    } catch {
+      // Non-blocking background recovery snapshot
+    }
+  },
+
+  clearSaveError: () => set({ saveError: null }),
 }));
