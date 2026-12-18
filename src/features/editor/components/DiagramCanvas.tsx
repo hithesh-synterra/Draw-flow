@@ -11,6 +11,7 @@ import {
   MiniMap,
   ReactFlow,
   useReactFlow,
+  SelectionMode,
   type NodeTypes,
   type OnSelectionChangeFunc,
   type Viewport,
@@ -65,6 +66,10 @@ export function DiagramCanvas() {
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
   }, []);
+
+  const recordHistorySnapshot = useEditorStore(
+    (state) => state.recordHistorySnapshot,
+  );
 
   const handleDrop = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
@@ -151,9 +156,14 @@ export function DiagramCanvas() {
         onConnect={onConnect}
         onSelectionChange={handleSelectionChange}
         onMoveEnd={handleMoveEnd}
+        onNodeDragStart={recordHistorySnapshot}
+        onSelectionDragStart={recordHistorySnapshot}
         onPaneClick={handlePaneClick}
         onPaneContextMenu={handlePaneContextMenu}
         connectionMode={ConnectionMode.Loose}
+        selectionMode={SelectionMode.Partial}
+        selectionKeyCode="Shift"
+        multiSelectionKeyCode={["Meta", "Control", "Shift"]}
         snapToGrid={snapToGrid}
         snapGrid={[gridSize, gridSize]}
         minZoom={0.2}

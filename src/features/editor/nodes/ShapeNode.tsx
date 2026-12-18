@@ -107,6 +107,7 @@ function ShapeNodeComponent({ id, data, selected }: NodeProps<DiagramNode>) {
         isVisible={Boolean(selected) && !isEditing}
         minWidth={64}
         minHeight={36}
+        onResizeStart={() => useEditorStore.getState().recordHistorySnapshot()}
         lineClassName="!border-blue-500"
         handleClassName="!h-2 !w-2 !rounded-xs !border !border-blue-600 !bg-white"
       />
