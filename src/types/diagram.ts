@@ -69,6 +69,11 @@ export type DiagramEdgeData = {
   lineStyle: "solid" | "dashed" | "dotted";
   arrowType: "none" | "end" | "both";
   connectorType: ConnectorType;
+  animated?: boolean;
+  waypoint?: {
+    x: number;
+    y: number;
+  };
 };
 
 export type DiagramEdge = Edge<DiagramEdgeData>;

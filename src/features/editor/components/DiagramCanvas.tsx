@@ -12,12 +12,14 @@ import {
   ReactFlow,
   useReactFlow,
   SelectionMode,
+  type EdgeTypes,
   type NodeTypes,
   type OnSelectionChangeFunc,
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { SHAPE_DRAG_MIME } from "@/features/editor/components/ShapeLibrarySidebar";
+import { EditableEdge } from "@/features/editor/edges/EditableEdge";
 import { ShapeNode } from "@/features/editor/nodes/ShapeNode";
 import {
   getShapeDefinition,
@@ -29,6 +31,13 @@ import type { DiagramEdge, DiagramNode } from "@/types/diagram";
 
 const nodeTypes: NodeTypes = {
   shape: ShapeNode,
+};
+
+const edgeTypes: EdgeTypes = {
+  smoothstep: EditableEdge,
+  default: EditableEdge,
+  straight: EditableEdge,
+  step: EditableEdge,
 };
 
 export function DiagramCanvas() {
@@ -46,6 +55,7 @@ export function DiagramCanvas() {
   const onNodesChange = useEditorStore((state) => state.onNodesChange);
   const onEdgesChange = useEditorStore((state) => state.onEdgesChange);
   const onConnect = useEditorStore((state) => state.onConnect);
+  const onReconnect = useEditorStore((state) => state.onReconnect);
   const addNodeAt = useEditorStore((state) => state.addNodeAt);
   const setSelection = useEditorStore((state) => state.setSelection);
   const setViewport = useEditorStore((state) => state.setViewport);
@@ -151,9 +161,13 @@ export function DiagramCanvas() {
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        onReconnect={onReconnect}
+        edgesReconnectable={true}
+        reconnectRadius={24}
         onSelectionChange={handleSelectionChange}
         onMoveEnd={handleMoveEnd}
         onNodeDragStart={recordHistorySnapshot}

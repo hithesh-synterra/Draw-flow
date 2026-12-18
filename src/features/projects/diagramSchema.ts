@@ -90,6 +90,13 @@ export const DiagramEdgeDataSchema = z.object({
   lineStyle: z.enum(["solid", "dashed", "dotted"]),
   arrowType: z.enum(["none", "end", "both"]),
   connectorType: ConnectorTypeSchema,
+  animated: z.boolean().optional(),
+  waypoint: z
+    .object({
+      x: z.number(),
+      y: z.number(),
+    })
+    .optional(),
 });
 
 export const DiagramEdgeSchema = z.object({

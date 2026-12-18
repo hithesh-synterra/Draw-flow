@@ -1,11 +1,13 @@
 import {
   addEdge,
   MarkerType,
+  reconnectEdge,
   type Connection,
   type EdgeMarkerType,
   type OnConnect,
   type OnEdgesChange,
   type OnNodesChange,
+  type OnReconnect,
   type Viewport,
 } from "@xyflow/react";
 import { CURRENT_DIAGRAM_VERSION } from "@/features/projects/diagramSchema";
@@ -70,6 +72,7 @@ interface EditorState {
   onNodesChange: OnNodesChange<DiagramNode>;
   onEdgesChange: OnEdgesChange<DiagramEdge>;
   onConnect: OnConnect;
+  onReconnect: OnReconnect<DiagramEdge>;
   addNodeAt: (shape: ShapeKind, position: { x: number; y: number }) => void;
   deleteSelected: () => void;
   setSelection: (nodeIds: string[], edgeIds: string[]) => void;
@@ -91,6 +94,10 @@ interface EditorState {
   updateEdgeProperties: (
     edgeId: string,
     patch: Partial<DiagramEdgeData> & { label?: string },
+  ) => void;
+  updateEdgeWaypoint: (
+    edgeId: string,
+    waypoint: { x: number; y: number } | undefined,
   ) => void;
   setGridSize: (size: number) => void;
 
@@ -126,6 +133,7 @@ function buildEdgePresentation(
 ): Pick<
   DiagramEdge,
   | "type"
+  | "animated"
   | "style"
   | "markerStart"
   | "markerEnd"
@@ -150,6 +158,7 @@ function buildEdgePresentation(
 
   return {
     type: data.connectorType,
+    animated: Boolean(data.animated),
     style: {
       stroke: data.strokeColor,
       strokeWidth: data.strokeWidth,
@@ -414,6 +423,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       };
     }),
 
+  onReconnect: (oldEdge, newConnection) =>
+    set((state) => {
+      pushCurrentHistory(state.nodes, state.edges);
+      return {
+        edges: reconnectEdge(oldEdge, newConnection, state.edges),
+        updatedAt: new Date().toISOString(),
+        saveStatus: "unsaved",
+      };
+    }),
+
   addNodeAt: (shape, position) =>
     set((state) => {
       pushCurrentHistory(state.nodes, state.edges);
@@ -575,6 +594,27 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         saveStatus: "unsaved",
       };
     }),
+
+  updateEdgeWaypoint: (edgeId, waypoint) =>
+    set((state) => ({
+      edges: state.edges.map((edge) => {
+        if (edge.id !== edgeId) {
+          return edge;
+        }
+
+        const nextData: DiagramEdgeData = {
+          ...(edge.data ?? DEFAULT_EDGE_DATA),
+          waypoint,
+        };
+
+        return {
+          ...edge,
+          data: nextData,
+        };
+      }),
+      updatedAt: new Date().toISOString(),
+      saveStatus: "unsaved",
+    })),
 
   setGridSize: (gridSize) =>
     set({

@@ -44,6 +44,12 @@ export function EdgePropertiesPanel({ edge }: EdgePropertiesPanelProps) {
   const updateEdgeProperties = useEditorStore(
     (state) => state.updateEdgeProperties,
   );
+  const updateEdgeWaypoint = useEditorStore(
+    (state) => state.updateEdgeWaypoint,
+  );
+  const recordHistorySnapshot = useEditorStore(
+    (state) => state.recordHistorySnapshot,
+  );
 
   const data: DiagramEdgeData = edge.data ?? {
     strokeColor: "#52525b",
@@ -214,6 +220,33 @@ export function EdgePropertiesPanel({ edge }: EdgePropertiesPanelProps) {
             })}
           </div>
         </div>
+
+        <label className="flex items-center justify-between pt-1">
+          <span className="text-[11px] text-zinc-600 dark:text-zinc-300">
+            Animated Flow
+          </span>
+          <input
+            type="checkbox"
+            checked={Boolean(data.animated)}
+            onChange={(event) =>
+              updateEdgeProperties(edge.id, { animated: event.target.checked })
+            }
+            className="h-4 w-4 rounded border-zinc-300 accent-zinc-900 dark:accent-zinc-100"
+          />
+        </label>
+
+        {data.waypoint ? (
+          <button
+            type="button"
+            onClick={() => {
+              recordHistorySnapshot();
+              updateEdgeWaypoint(edge.id, undefined);
+            }}
+            className="h-7 w-full rounded border border-zinc-200 bg-white px-2 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            Reset Custom Bend
+          </button>
+        ) : null}
       </section>
     </div>
   );
