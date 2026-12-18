@@ -8,6 +8,8 @@ import {
   type PingResult,
   type RecoverySnapshot,
   type SerializedDiagramDocument,
+  type ExportSaveRequest,
+  type ExportSaveResult,
 } from "./ipc/channels";
 
 const api: DiagramStudioApi = {
@@ -15,7 +17,10 @@ const api: DiagramStudioApi = {
     getAppInfo: (): Promise<AppInfo> =>
       ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_GET_APP_INFO) as Promise<AppInfo>,
     ping: (message?: string): Promise<PingResult> =>
-      ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_PING, message) as Promise<PingResult>,
+      ipcRenderer.invoke(
+        IPC_CHANNELS.SYSTEM_PING,
+        message,
+      ) as Promise<PingResult>,
   },
   projects: {
     list: (): Promise<PersistedProject[]> =>
@@ -63,7 +68,10 @@ const api: DiagramStudioApi = {
         projectId,
       ) as Promise<PersistedProject | null>,
     delete: (projectId: string): Promise<void> =>
-      ipcRenderer.invoke(IPC_CHANNELS.PROJECTS_DELETE, projectId) as Promise<void>,
+      ipcRenderer.invoke(
+        IPC_CHANNELS.PROJECTS_DELETE,
+        projectId,
+      ) as Promise<void>,
     saveRecovery: (
       documentId: string,
       name: string,
@@ -84,6 +92,13 @@ const api: DiagramStudioApi = {
         IPC_CHANNELS.PROJECTS_CLEAR_RECOVERY,
         documentId,
       ) as Promise<void>,
+  },
+  export: {
+    saveFile: (request: ExportSaveRequest): Promise<ExportSaveResult> =>
+      ipcRenderer.invoke(
+        IPC_CHANNELS.EXPORT_SAVE_FILE,
+        request,
+      ) as Promise<ExportSaveResult>,
   },
 };
 

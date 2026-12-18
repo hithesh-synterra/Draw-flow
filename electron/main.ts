@@ -3,6 +3,7 @@ import { app, BrowserWindow, session } from "electron";
 import { registerSystemIpcHandlers } from "./ipc/system.ipc";
 import { registerProjectIpcHandlers } from "./ipc/projects.ipc";
 import { closeProjectDb } from "./services/projectDb";
+import { registerExportIpcHandlers } from './ipc/export.ipc';
 
 const DEV_SERVER_URL = process.env["ELECTRON_RENDERER_URL"];
 
@@ -96,10 +97,11 @@ function createMainWindow(): BrowserWindow {
   return mainWindow;
 }
 app.whenReady().then(() => {
-  app.setName("Diagram Studio");
+  app.setName('Diagram Studio');
   configureSecurityHeaders();
   registerSystemIpcHandlers();
   registerProjectIpcHandlers();
+  registerExportIpcHandlers();
   createMainWindow();
 
   app.on("activate", () => {

@@ -14,6 +14,7 @@ export const IPC_CHANNELS = {
   PROJECTS_SAVE_RECOVERY: "projects:save-recovery",
   PROJECTS_LIST_RECOVERY: "projects:list-recovery",
   PROJECTS_CLEAR_RECOVERY: "projects:clear-recovery",
+  EXPORT_SAVE_FILE: "export:save-file",
 } as const;
 
 export interface AppInfo {
@@ -72,6 +73,15 @@ export interface OpenedDiagramResult {
   project: PersistedProject;
   document: SerializedDiagramDocument;
 }
+export interface ExportSaveRequest {
+  suggestedName: string;
+  content: string;
+}
+
+export interface ExportSaveResult {
+  canceled: boolean;
+  filePath?: string;
+}
 
 export interface DiagramStudioApi {
   system: {
@@ -100,5 +110,8 @@ export interface DiagramStudioApi {
     ) => Promise<void>;
     listRecovery: () => Promise<RecoverySnapshot[]>;
     clearRecovery: (documentId: string) => Promise<void>;
+  };
+  export: {
+    saveFile: (request: ExportSaveRequest) => Promise<ExportSaveResult>;
   };
 }
