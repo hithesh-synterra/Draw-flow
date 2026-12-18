@@ -1,6 +1,8 @@
 import {
   useCallback,
+  useEffect,
   useRef,
+  useState,
   type DragEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
@@ -8,7 +10,6 @@ import {
   Background,
   BackgroundVariant,
   ConnectionMode,
-  MiniMap,
   ReactFlow,
   useReactFlow,
   SelectionMode,
@@ -18,6 +19,7 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import { DiagramMiniMap } from "@/features/editor/components/DiagramMiniMap";
 import { SHAPE_DRAG_MIME } from "@/features/editor/components/ShapeLibrarySidebar";
 import { EditableEdge } from "@/features/editor/edges/EditableEdge";
 import { ShapeNode } from "@/features/editor/nodes/ShapeNode";
@@ -43,6 +45,25 @@ const edgeTypes: EdgeTypes = {
 export function DiagramCanvas() {
   const { screenToFlowPosition, zoomOut, zoomIn } = useReactFlow();
   const lastRightTapRef = useRef<number>(0);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [canvasSize, setCanvasSize] = useState({ width: 960, height: 640 });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) {
+      return;
+    }
+
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      setCanvasSize({ width: rect.width, height: rect.height });
+    };
+
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const theme = useAppStore((state) => state.theme);
   const nodes = useEditorStore((state) => state.nodes);
@@ -153,6 +174,7 @@ export function DiagramCanvas() {
 
   return (
     <div
+      ref={containerRef}
       className="relative min-w-0 flex-1 bg-zinc-50 dark:bg-zinc-950"
       onDragOver={handleDragOver}
       onDrop={handleDrop}
@@ -201,11 +223,10 @@ export function DiagramCanvas() {
         ) : null}
 
         {showMiniMap ? (
-          <MiniMap
-            pannable
-            zoomable
-            className="rounded-md! border! border-zinc-200! bg-white/95! dark:border-zinc-800! dark:bg-zinc-900/95!"
-            nodeColor={isDark ? "#52525b" : "#d4d4d8"}
+          <DiagramMiniMap
+            canvasWidth={canvasSize.width}
+            canvasHeight={canvasSize.height}
+            isDark={isDark}
           />
         ) : null}
       </ReactFlow>

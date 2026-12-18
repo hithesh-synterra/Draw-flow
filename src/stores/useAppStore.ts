@@ -51,12 +51,6 @@ interface AppState {
   createFromTemplate: (templateId: string) => Promise<void>;
   openDiagram: (projectId: string) => Promise<void>;
   openFromDisk: () => Promise<void>;
-  importDiagram: (
-    name: string,
-    category?: DiagramCategory,
-    nodeCount?: number,
-    rawDocument?: unknown,
-  ) => Promise<void>;
   renameDiagram: (projectId: string, name: string) => Promise<void>;
   toggleFavorite: (projectId: string) => Promise<void>;
   deleteDiagram: (projectId: string) => Promise<void>;
@@ -215,42 +209,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({
         persistenceError:
           err instanceof Error ? err.message : "Failed to open .dgm file.",
-      });
-    }
-  },
-
-  importDiagram: async (
-    name,
-    category = "freeform",
-    _nodeCount = 0,
-    rawDocument,
-  ) => {
-    set({ persistenceError: null });
-    try {
-      const doc = rawDocument
-        ? {
-            ...parseAndMigrateDiagramDocument(rawDocument),
-            id: createId("diag"),
-            name: name.trim() || "Imported Diagram",
-          }
-        : createStarterDocument(
-            createId("diag"),
-            name.trim() || "Imported Diagram",
-            category,
-            false,
-          );
-
-      const savedProject = await createPersistedDiagram(doc);
-      set((state) => ({
-        projects: upsertProjectInList(state.projects, savedProject),
-        activeProjectId: savedProject.id,
-        activeDocument: doc,
-        activeView: "editor",
-      }));
-    } catch (err) {
-      set({
-        persistenceError:
-          err instanceof Error ? err.message : "Failed to import diagram.",
       });
     }
   },

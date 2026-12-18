@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Handle, NodeResizer, Position, type NodeProps } from "@xyflow/react";
 import { ShapeVisual } from "@/features/shapes/ShapeSvg";
+import { useAppStore } from "@/stores/useAppStore";
 import { useEditorStore } from "@/stores/useEditorStore";
 import type { DiagramNode } from "@/types/diagram";
 
@@ -23,6 +24,7 @@ const HANDLE_CLASS =
 
 function ShapeNodeComponent({ id, data, selected }: NodeProps<DiagramNode>) {
   const updateNodeData = useEditorStore((state) => state.updateNodeData);
+  const theme = useAppStore((state) => state.theme);
 
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(data.label);
@@ -82,11 +84,24 @@ function ShapeNodeComponent({ id, data, selected }: NodeProps<DiagramNode>) {
     data.shape === "db-table" ||
     data.shape === "gen-container";
 
+  const isDarkTheme =
+    theme === "dark" ||
+    (theme === "system" &&
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+  const effectiveTextColor =
+    isDarkTheme &&
+    data.fillColor === "transparent" &&
+    data.textColor.toLowerCase() === "#18181b"
+      ? "#f4f4f5"
+      : data.textColor;
+
   const textStyle = {
     fontFamily: data.fontFamily,
     fontSize: `${data.fontSize}px`,
     fontWeight: FONT_WEIGHT_MAP[data.fontWeight],
-    color: data.textColor,
+    color: effectiveTextColor,
     textAlign: data.textAlign,
   };
 
