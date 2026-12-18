@@ -53,7 +53,8 @@ export function DashboardContent() {
   const projects = useAppStore((state) => state.projects);
   const theme = useAppStore((state) => state.theme);
   const userProfile = useAppStore((state) => state.userProfile);
-
+  const isLoadingProjects = useAppStore((state) => state.isLoadingProjects);
+  const renameDiagram = useAppStore((state) => state.renameDiagram);
   const setActiveNav = useAppStore((state) => state.setActiveNav);
   const setTheme = useAppStore((state) => state.setTheme);
   const updateUserProfile = useAppStore((state) => state.updateUserProfile);
@@ -191,7 +192,11 @@ export function DashboardContent() {
             </button>
           </div>
 
-          {homeRecent.length === 0 ? (
+          {isLoadingProjects && projects.length === 0 ? (
+            <div className="mt-3 rounded-lg border border-zinc-200 bg-white p-8 text-center text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+              Loading saved diagrams...
+            </div>
+          ) : homeRecent.length === 0 ? (
             <EmptyProjectState
               title="No matching diagrams"
               description="Try clearing your search or create a new diagram."
@@ -204,6 +209,7 @@ export function DashboardContent() {
                   key={project.id}
                   project={project}
                   onOpen={openDiagram}
+                  onRename={renameDiagram}
                   onToggleFavorite={toggleFavorite}
                   onDelete={deleteDiagram}
                 />
@@ -275,6 +281,7 @@ export function DashboardContent() {
                 key={project.id}
                 project={project}
                 onOpen={openDiagram}
+                onRename={renameDiagram}
                 onToggleFavorite={toggleFavorite}
                 onDelete={deleteDiagram}
               />
@@ -309,6 +316,7 @@ export function DashboardContent() {
               <ProjectCard
                 key={project.id}
                 project={project}
+                onRename={renameDiagram}
                 onOpen={openDiagram}
                 onToggleFavorite={toggleFavorite}
                 onDelete={deleteDiagram}

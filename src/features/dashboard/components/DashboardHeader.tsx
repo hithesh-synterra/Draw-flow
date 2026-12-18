@@ -1,24 +1,27 @@
-import { useRef, useState, type ChangeEvent } from 'react';
-import { Moon, Plus, Search, Sun, Upload, X } from 'lucide-react';
-import { useAppStore } from '@/stores/useAppStore';
-import type { DiagramCategory } from '@/types/project';
+import { useRef, useState, type ChangeEvent } from "react";
+import { FolderOpen, Moon, Plus, Search, Sun, Upload, X } from "lucide-react";
+import { useAppStore } from "@/stores/useAppStore";
+import type { DiagramCategory } from "@/types/project";
 
 const VALID_CATEGORIES = new Set<DiagramCategory>([
-  'flowchart',
-  'uml',
-  'erd',
-  'architecture',
-  'network',
-  'mindmap',
-  'wireframe',
-  'freeform'
+  "flowchart",
+  "uml",
+  "erd",
+  "architecture",
+  "network",
+  "mindmap",
+  "wireframe",
+  "freeform",
 ]);
 
 function parseDiagramCategory(value: unknown): DiagramCategory {
-  if (typeof value === 'string' && VALID_CATEGORIES.has(value as DiagramCategory)) {
+  if (
+    typeof value === "string" &&
+    VALID_CATEGORIES.has(value as DiagramCategory)
+  ) {
     return value as DiagramCategory;
   }
-  return 'freeform';
+  return "freeform";
 }
 
 export function DashboardHeader() {
@@ -32,10 +35,11 @@ export function DashboardHeader() {
   const createDiagram = useAppStore((state) => state.createDiagram);
   const importDiagram = useAppStore((state) => state.importDiagram);
 
-  const isDark = theme === 'dark';
+  const isDark = theme === "dark";
+  const openFromDisk = useAppStore((state) => state.openFromDisk);
 
   const handleToggleTheme = () => {
-    setTheme(isDark ? 'light' : 'dark');
+    setTheme(isDark ? "light" : "dark");
   };
 
   const handleImportClick = () => {
@@ -45,7 +49,7 @@ export function DashboardHeader() {
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    event.target.value = '';
+    event.target.value = "";
 
     if (!file) {
       return;
@@ -55,22 +59,31 @@ export function DashboardHeader() {
       const content = await file.text();
       const parsed: unknown = JSON.parse(content);
 
-      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-        throw new Error('Diagram file must contain a JSON object.');
+      if (
+        typeof parsed !== "object" ||
+        parsed === null ||
+        Array.isArray(parsed)
+      ) {
+        throw new Error("Diagram file must contain a JSON object.");
       }
 
       const record = parsed as Record<string, unknown>;
-      const fallbackName = file.name.replace(/\.(dgm|json)$/i, '');
-      const name = typeof record['name'] === 'string' && record['name'].trim()
-        ? record['name'].trim()
-        : fallbackName;
-      const nodeCount = Array.isArray(record['nodes']) ? record['nodes'].length : 0;
-      const category = parseDiagramCategory(record['category']);
 
-      importDiagram(name, category, nodeCount);
+      const fallbackName = file.name.replace(/\.(dgm|json)$/i, "");
+      const name =
+        typeof record["name"] === "string" && record["name"].trim()
+          ? record["name"].trim()
+          : fallbackName;
+      const nodeCount = Array.isArray(record["nodes"])
+        ? record["nodes"].length
+        : 0;
+      const category = parseDiagramCategory(record["category"]);
+      await importDiagram(name, category, nodeCount, parsed);
     } catch (err) {
       setImportError(
-        err instanceof Error ? err.message : 'Unable to import the selected diagram file.'
+        err instanceof Error
+          ? err.message
+          : "Unable to import the selected diagram file.",
       );
     }
   };
@@ -91,7 +104,7 @@ export function DashboardHeader() {
           {searchQuery ? (
             <button
               type="button"
-              onClick={() => setSearchQuery('')}
+              onClick={() => setSearchQuery("")}
               aria-label="Clear search"
               className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
             >
@@ -104,11 +117,24 @@ export function DashboardHeader() {
           <button
             type="button"
             onClick={handleToggleTheme}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
             className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
           >
-            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {isDark ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => void openFromDisk()}
+            title="Open a .dgm file from disk"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            <FolderOpen className="h-3.5 w-3.5" />
+            Open
           </button>
 
           <input
